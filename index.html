@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>图5.1 函数空间的线性运算动态演示</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Segoe UI", "Microsoft YaHei", Arial, sans-serif;
+        }
+
+        :root {
+            --ink: #172033;
+            --paper: #f7f9fc;
+            --panel: #ffffff;
+            --line: #d9e1ec;
+            --navy: #18315d;
+            --teal: #1c9aa2;
+            --coral: #e05a47;
+            --gold: #d79a21;
+            --green: #2f9d68;
+            --muted: #64748b;
+            --shadow: 0 12px 28px rgba(23, 32, 51, 0.14);
+        }
+
+        body {
+            min-height: 100vh;
+            color: var(--ink);
+            background:
+                linear-gradient(135deg, rgba(24, 49, 93, 0.95), rgba(28, 154, 162, 0.82)),
+                repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.08) 0 1px, transparent 1px 38px),
+                repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.08) 0 1px, transparent 1px 38px);
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        .header {
+            padding: 20px 24px 18px;
+            text-align: center;
+            color: #fff;
+            background: rgba(10, 25, 47, 0.38);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .header h1 {
+            font-size: clamp(1.7rem, 3vw, 2.45rem);
+            line-height: 1.2;
+            margin-bottom: 10px;
+            font-weight: 760;
+            letter-spacing: 0;
+        }
+
+        .subtitle {
+            max-width: 980px;
+            margin: 0 auto;
+            color: rgba(255, 255, 255, 0.88);
+            font-size: clamp(0.98rem, 1.6vw, 1.18rem);
+            line-height: 1.65;
+        }
+
+        .layout {
+            width: min(1500px, 100%);
+            margin: 0 auto;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: minmax(260px, 340px) minmax(0, 1fr) minmax(260px, 340px);
+            gap: 20px;
+            flex: 1;
+        }
+
+        .panel,
+        .stage {
+            background: rgba(255, 255, 255, 0.94);
+            border: 1px solid rgba(255, 255, 255, 0.58);
+            border-radius: 8px;
+            box-shadow: var(--shadow);
+        }
+
+        .panel {
+            padding: 20px;
+            align-self: start;
+        }
+
+        .panel h2 {
+            font-size: 1.16rem;
+            color: var(--navy);
+            margin-bottom: 14px;
+        }
+
+        .mode-grid {
+            display: grid;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .mode-btn,
+        .control-btn {
+            border: 1px solid var(--line);
+            background: #fff;
+            color: var(--ink);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+        }
+
+        .mode-btn {
+            text-align: left;
+            padding: 13px 14px;
+        }
+
+        .mode-btn:hover,
+        .control-btn:hover {
+            transform: translateY(-1px);
+            border-color: rgba(28, 154, 162, 0.7);
+            box-shadow: 0 7px 16px rgba(23, 32, 51, 0.12);
+        }
+
+        .mode-btn.active {
+            border-color: var(--teal);
+            background: #eefafa;
+            box-shadow: inset 4px 0 0 var(--teal);
+        }
+
+        .mode-name {
+            display: block;
+            font-size: 1rem;
+            font-weight: 760;
+            margin-bottom: 5px;
+        }
+
+        .mode-formula {
+            display: block;
+            color: var(--muted);
+            font-family: "Cambria Math", "Times New Roman", serif;
+            font-size: 1rem;
+        }
+
+        .field {
+            margin: 16px 0;
+        }
+
+        .field label,
+        .toggle-row label {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            color: #27364c;
+            font-size: 0.98rem;
+            margin-bottom: 8px;
+        }
+
+        .value-pill {
+            min-width: 58px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: #eef3f8;
+            color: var(--navy);
+            text-align: center;
+            font-variant-numeric: tabular-nums;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--teal);
+        }
+
+        .button-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 16px;
+        }
+
+        .control-btn {
+            min-height: 42px;
+            font-weight: 720;
+        }
+
+        .control-btn.primary {
+            background: linear-gradient(135deg, var(--navy), var(--teal));
+            border-color: transparent;
+            color: #fff;
+        }
+
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid var(--line);
+        }
+
+        .toggle-row label {
+            margin-bottom: 0;
+        }
+
+        .switch {
+            position: relative;
+            width: 50px;
+            height: 28px;
+            flex: 0 0 auto;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .switch span {
+            position: absolute;
+            inset: 0;
+            border-radius: 999px;
+            background: #cbd5e1;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .switch span::before {
+            content: "";
+            position: absolute;
+            width: 22px;
+            height: 22px;
+            left: 3px;
+            top: 3px;
+            border-radius: 50%;
+            background: white;
+            transition: transform 0.2s ease;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+        }
+
+        .switch input:checked + span {
+            background: var(--teal);
+        }
+
+        .switch input:checked + span::before {
+            transform: translateX(22px);
+        }
+
+        .stage {
+            min-width: 0;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stage-top {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 16px 18px 0;
+            align-items: flex-start;
+        }
+
+        .stage-title h2 {
+            font-size: 1.28rem;
+            color: var(--navy);
+            margin-bottom: 4px;
+        }
+
+        .stage-title p {
+            color: var(--muted);
+            line-height: 1.5;
+            font-size: 0.95rem;
+        }
+
+        .formula-box {
+            min-width: 210px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            background: #f4f7fb;
+            border: 1px solid var(--line);
+            font-family: "Cambria Math", "Times New Roman", serif;
+            font-size: 1.08rem;
+            color: var(--navy);
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        .canvas-wrap {
+            position: relative;
+            height: min(66vh, 620px);
+            min-height: 460px;
+            margin: 12px 18px 18px;
+            border-radius: 8px;
+            overflow: hidden;
+            background: var(--paper);
+            border: 1px solid var(--line);
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .hint {
+            position: absolute;
+            left: 14px;
+            bottom: 12px;
+            padding: 7px 10px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.82);
+            color: #344256;
+            border: 1px solid rgba(217, 225, 236, 0.9);
+            font-size: 0.86rem;
+            pointer-events: none;
+        }
+
+        .readout {
+            display: grid;
+            gap: 12px;
+        }
+
+        .readout-box {
+            padding: 13px 14px;
+            border-radius: 8px;
+            background: #f7fafc;
+            border: 1px solid var(--line);
+        }
+
+        .readout-box strong {
+            display: block;
+            margin-bottom: 7px;
+            color: var(--navy);
+            font-size: 0.98rem;
+        }
+
+        .readout-box p {
+            color: #3a4a5f;
+            line-height: 1.6;
+            font-size: 0.95rem;
+        }
+
+        .legend {
+            display: grid;
+            gap: 9px;
+            margin-top: 14px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            color: #344256;
+            font-size: 0.94rem;
+        }
+
+        .swatch {
+            width: 18px;
+            height: 18px;
+            border-radius: 4px;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+        }
+
+        .swatch.f { background: var(--navy); }
+        .swatch.g { background: var(--coral); }
+        .swatch.result { background: var(--green); }
+        .swatch.guide { background: var(--gold); }
+
+        .footer {
+            padding: 14px 20px;
+            text-align: center;
+            color: rgba(255, 255, 255, 0.84);
+            background: rgba(10, 25, 47, 0.42);
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 1180px) {
+            .layout {
+                grid-template-columns: 300px 1fr;
+            }
+
+            .panel.right {
+                grid-column: 1 / -1;
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 14px;
+            }
+
+            .panel.right h2,
+            .panel.right .legend {
+                grid-column: 1 / -1;
+            }
+        }
+
+        @media (max-width: 820px) {
+            .layout {
+                grid-template-columns: 1fr;
+                padding: 14px;
+                gap: 14px;
+            }
+
+            .stage-top {
+                flex-direction: column;
+            }
+
+            .formula-box {
+                width: 100%;
+            }
+
+            .canvas-wrap {
+                height: 58vh;
+                min-height: 390px;
+                margin: 12px 12px 14px;
+            }
+
+            .panel.right {
+                display: block;
+            }
+        }
+
+        @media (max-width: 520px) {
+            .header {
+                padding: 16px 14px;
+            }
+
+            .panel {
+                padding: 16px;
+            }
+
+            .canvas-wrap {
+                min-height: 340px;
+            }
+
+            .button-row {
+                grid-template-columns: 1fr;
+            }
+
+            .hint {
+                right: 10px;
+                font-size: 0.78rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <h1>图 5.1 函数空间的线性运算动态演示</h1>
+        <p class="subtitle">在闭区间 [a, b] 上，把连续函数看作“向量”：同一个 x 处的函数值逐点相加、逐点数乘，并由 -f 给出 f 的负元。</p>
+    </header>
+
+    <main class="layout">
+        <section class="panel">
+            <h2>运算选择</h2>
+            <div class="mode-grid" role="tablist" aria-label="函数线性运算">
+                <button class="mode-btn active" data-mode="add" role="tab" aria-selected="true">
+                    <span class="mode-name">函数加法</span>
+                    <span class="mode-formula">f + g: x ↦ f(x) + g(x)</span>
+                </button>
+                <button class="mode-btn" data-mode="scale" role="tab" aria-selected="false">
+                    <span class="mode-name">数乘</span>
+                    <span class="mode-formula">kf: x ↦ kf(x)</span>
+                </button>
+                <button class="mode-btn" data-mode="inverse" role="tab" aria-selected="false">
+                    <span class="mode-name">负元</span>
+                    <span class="mode-formula">-f: x ↦ -f(x)</span>
+                </button>
+            </div>
+
+            <div class="field">
+                <label for="scalar">数乘系数 k <span class="value-pill" id="scalarValue">1.50</span></label>
+                <input id="scalar" type="range" min="-2.5" max="2.5" value="1.5" step="0.05">
+            </div>
+
+            <div class="field">
+                <label for="speed">动画速度 <span class="value-pill" id="speedValue">1.00</span></label>
+                <input id="speed" type="range" min="0.2" max="2.4" value="1" step="0.05">
+            </div>
+
+            <div class="field">
+                <label for="sample">取值点 x <span class="value-pill" id="sampleValue">0.00</span></label>
+                <input id="sample" type="range" min="-3.1416" max="3.1416" value="0" step="0.01">
+            </div>
+
+            <div class="button-row">
+                <button class="control-btn primary" id="playBtn">暂停</button>
+                <button class="control-btn" id="resetBtn">重置</button>
+            </div>
+
+            <div class="toggle-row">
+                <label for="showBase">显示原函数 f, g</label>
+                <span class="switch">
+                    <input id="showBase" type="checkbox" checked>
+                    <span></span>
+                </span>
+            </div>
+        </section>
+
+        <section class="stage" aria-label="函数图形动画区">
+            <div class="stage-top">
+                <div class="stage-title">
+                    <h2 id="modeTitle">函数加法：逐点相加</h2>
+                    <p id="modeSubtitle">绿色曲线表示 f + g；黄色竖线显示固定 x 处两个函数值如何相加。</p>
+                </div>
+                <div class="formula-box" id="formulaBox">f + g: x ↦ f(x) + g(x)</div>
+            </div>
+
+            <div class="canvas-wrap">
+                <canvas id="graph" aria-label="函数线性运算坐标图"></canvas>
+                <div class="hint">拖动取值点滑块或播放动画，观察同一 x 处的 y 值变化</div>
+            </div>
+        </section>
+
+        <section class="panel right">
+            <h2>当前读数</h2>
+            <div class="readout-box">
+                <strong>取值点</strong>
+                <p id="pointReadout">x = 0.00</p>
+            </div>
+            <div class="readout-box">
+                <strong>运算关系</strong>
+                <p id="operationReadout">f(0.00) + g(0.00) = 0.20</p>
+            </div>
+            <div class="readout-box">
+                <strong>线性空间含义</strong>
+                <p id="meaningReadout">两个连续函数逐点相加后仍是连续函数，因此加法在 C[a, b] 中封闭。</p>
+            </div>
+
+            <div class="legend">
+                <div class="legend-item"><span class="swatch f"></span>f(x)</div>
+                <div class="legend-item"><span class="swatch g"></span>g(x)</div>
+                <div class="legend-item"><span class="swatch result"></span>运算结果</div>
+                <div class="legend-item"><span class="swatch guide"></span>当前 x 处的逐点取值</div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">线性代数动态演示 | 第五章 线性空间 | 图 5.1</footer>
+
+    <script>
+        const canvas = document.getElementById("graph");
+        const ctx = canvas.getContext("2d");
+        const modeButtons = Array.from(document.querySelectorAll(".mode-btn"));
+        const scalarInput = document.getElementById("scalar");
+        const speedInput = document.getElementById("speed");
+        const sampleInput = document.getElementById("sample");
+        const showBaseInput = document.getElementById("showBase");
+        const playBtn = document.getElementById("playBtn");
+        const resetBtn = document.getElementById("resetBtn");
+
+        const scalarValue = document.getElementById("scalarValue");
+        const speedValue = document.getElementById("speedValue");
+        const sampleValue = document.getElementById("sampleValue");
+        const modeTitle = document.getElementById("modeTitle");
+        const modeSubtitle = document.getElementById("modeSubtitle");
+        const formulaBox = document.getElementById("formulaBox");
+        const pointReadout = document.getElementById("pointReadout");
+        const operationReadout = document.getElementById("operationReadout");
+        const meaningReadout = document.getElementById("meaningReadout");
+
+        const colors = {
+            ink: "#172033",
+            grid: "#d9e1ec",
+            axis: "#2a3648",
+            f: "#18315d",
+            g: "#e05a47",
+            result: "#2f9d68",
+            guide: "#d79a21",
+            softGuide: "rgba(215, 154, 33, 0.22)"
+        };
+
+        const state = {
+            mode: "add",
+            scalar: Number(scalarInput.value),
+            speed: Number(speedInput.value),
+            sampleX: Number(sampleInput.value),
+            playing: true,
+            showBase: true,
+            lastTime: 0
+        };
+
+        const modeCopy = {
+            add: {
+                title: "函数加法：逐点相加",
+                subtitle: "绿色曲线表示 f + g；黄色竖线显示固定 x 处两个函数值如何相加。",
+                formula: "f + g: x ↦ f(x) + g(x)",
+                meaning: "两个连续函数逐点相加后仍是连续函数，因此加法在 C[a, b] 中封闭。"
+            },
+            scale: {
+                title: "数乘：纵向伸缩与翻折",
+                subtitle: "绿色曲线表示 kf；k 的绝对值改变高度，k 为负时曲线越过 x 轴翻到另一侧。",
+                formula: "kf: x ↦ kf(x)",
+                meaning: "实数 k 与连续函数 f 逐点相乘后仍是连续函数，因此数乘在 C[a, b] 中封闭。"
+            },
+            inverse: {
+                title: "负元：关于 x 轴对称",
+                subtitle: "绿色曲线表示 -f；任意 x 处 f(x) 与 -f(x) 相加都得到零函数。",
+                formula: "-f: x ↦ -f(x)",
+                meaning: "对每个函数 f，都存在负元 -f，使 f + (-f) 等于零函数。"
+            }
+        };
+
+        function f(x) {
+            return 0.62 * Math.sin(x) + 0.22 * Math.cos(2 * x) + 0.12 * Math.sin(3 * x);
+        }
+
+        function g(x) {
+            return 0.42 * Math.cos(1.35 * x) - 0.20 * Math.sin(2.15 * x) - 0.10;
+        }
+
+        function resultFunction(x) {
+            if (state.mode === "add") return f(x) + g(x);
+            if (state.mode === "scale") return state.scalar * f(x);
+            return -f(x);
+        }
+
+        function resizeCanvas() {
+            const rect = canvas.getBoundingClientRect();
+            const ratio = window.devicePixelRatio || 1;
+            canvas.width = Math.max(1, Math.floor(rect.width * ratio));
+            canvas.height = Math.max(1, Math.floor(rect.height * ratio));
+            ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+        }
+
+        function viewport() {
+            const w = canvas.clientWidth;
+            const h = canvas.clientHeight;
+            const pad = {
+                left: Math.max(54, w * 0.075),
+                right: Math.max(22, w * 0.035),
+                top: Math.max(26, h * 0.07),
+                bottom: Math.max(46, h * 0.1)
+            };
+            return {
+                w,
+                h,
+                pad,
+                xMin: -Math.PI,
+                xMax: Math.PI,
+                yMin: -2.4,
+                yMax: 2.4
+            };
+        }
+
+        function xToPx(x, box) {
+            return box.pad.left + (x - box.xMin) / (box.xMax - box.xMin) * (box.w - box.pad.left - box.pad.right);
+        }
+
+        function yToPx(y, box) {
+            return box.h - box.pad.bottom - (y - box.yMin) / (box.yMax - box.yMin) * (box.h - box.pad.top - box.pad.bottom);
+        }
+
+        function drawGrid(box) {
+            ctx.clearRect(0, 0, box.w, box.h);
+            ctx.fillStyle = "#f7f9fc";
+            ctx.fillRect(0, 0, box.w, box.h);
+
+            ctx.save();
+            ctx.strokeStyle = colors.grid;
+            ctx.lineWidth = 1;
+            ctx.font = "12px Segoe UI, Microsoft YaHei, sans-serif";
+            ctx.fillStyle = "#64748b";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "top";
+
+            const xTicks = [
+                [-Math.PI, "-π"],
+                [-Math.PI / 2, "-π/2"],
+                [0, "0"],
+                [Math.PI / 2, "π/2"],
+                [Math.PI, "π"]
+            ];
+
+            for (const [x, label] of xTicks) {
+                const px = xToPx(x, box);
+                ctx.beginPath();
+                ctx.moveTo(px, box.pad.top);
+                ctx.lineTo(px, box.h - box.pad.bottom);
+                ctx.stroke();
+                ctx.fillText(label, px, box.h - box.pad.bottom + 10);
+            }
+
+            ctx.textAlign = "right";
+            ctx.textBaseline = "middle";
+            for (let y = -2; y <= 2; y += 1) {
+                const py = yToPx(y, box);
+                ctx.beginPath();
+                ctx.moveTo(box.pad.left, py);
+                ctx.lineTo(box.w - box.pad.right, py);
+                ctx.stroke();
+                if (y !== 0) ctx.fillText(String(y), box.pad.left - 10, py);
+            }
+
+            drawAxis(box);
+            ctx.restore();
+        }
+
+        function drawAxis(box) {
+            const y0 = yToPx(0, box);
+            const x0 = xToPx(0, box);
+            ctx.save();
+            ctx.strokeStyle = colors.axis;
+            ctx.fillStyle = colors.axis;
+            ctx.lineWidth = 1.6;
+
+            ctx.beginPath();
+            ctx.moveTo(box.pad.left, y0);
+            ctx.lineTo(box.w - box.pad.right, y0);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(box.w - box.pad.right, y0);
+            ctx.lineTo(box.w - box.pad.right - 8, y0 - 4);
+            ctx.lineTo(box.w - box.pad.right - 8, y0 + 4);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(x0, box.h - box.pad.bottom);
+            ctx.lineTo(x0, box.pad.top);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(x0, box.pad.top);
+            ctx.lineTo(x0 - 4, box.pad.top + 8);
+            ctx.lineTo(x0 + 4, box.pad.top + 8);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.font = "14px Segoe UI, Microsoft YaHei, sans-serif";
+            ctx.textAlign = "left";
+            ctx.textBaseline = "bottom";
+            ctx.fillText("x", box.w - box.pad.right - 2, y0 - 8);
+            ctx.textAlign = "left";
+            ctx.textBaseline = "top";
+            ctx.fillText("y", x0 + 8, box.pad.top + 2);
+            ctx.restore();
+        }
+
+        function drawCurve(box, fn, color, width = 3, dash = []) {
+            const steps = Math.max(220, Math.floor(box.w * 0.55));
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = width;
+            ctx.lineJoin = "round";
+            ctx.lineCap = "round";
+            ctx.setLineDash(dash);
+            ctx.beginPath();
+            for (let i = 0; i <= steps; i++) {
+                const x = box.xMin + (box.xMax - box.xMin) * i / steps;
+                const px = xToPx(x, box);
+                const py = yToPx(fn(x), box);
+                if (i === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawPoint(px, py, color, radius = 5) {
+            ctx.save();
+            ctx.fillStyle = color;
+            ctx.strokeStyle = "#fff";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(px, py, radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawSegment(x, y1, y2, color, box, width = 5) {
+            const px = xToPx(x, box);
+            const py1 = yToPx(y1, box);
+            const py2 = yToPx(y2, box);
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = width;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(px, py1);
+            ctx.lineTo(px, py2);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawGuide(box) {
+            const x = state.sampleX;
+            const px = xToPx(x, box);
+            const yF = f(x);
+            const yG = g(x);
+            const yR = resultFunction(x);
+            const y0 = yToPx(0, box);
+
+            ctx.save();
+            ctx.strokeStyle = colors.softGuide;
+            ctx.lineWidth = 2;
+            ctx.setLineDash([7, 7]);
+            ctx.beginPath();
+            ctx.moveTo(px, box.pad.top);
+            ctx.lineTo(px, box.h - box.pad.bottom);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            if (state.mode === "add") {
+                drawSegment(x, 0, yF, colors.f, box);
+                drawSegment(x, yF, yF + yG, colors.g, box);
+            } else if (state.mode === "scale") {
+                drawSegment(x, 0, yF, colors.f, box);
+                drawSegment(x, yF, yR, colors.result, box);
+            } else {
+                drawSegment(x, 0, yF, colors.f, box);
+                drawSegment(x, 0, yR, colors.result, box);
+            }
+
+            drawPoint(px, yToPx(yF, box), colors.f);
+            if (state.mode === "add" && state.showBase) drawPoint(px, yToPx(yG, box), colors.g);
+            drawPoint(px, yToPx(yR, box), colors.result, 6);
+
+            ctx.fillStyle = colors.guide;
+            ctx.beginPath();
+            ctx.arc(px, y0, 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            drawFloatingLabel(box, x, yR);
+        }
+
+        function drawFloatingLabel(box, x, y) {
+            const px = xToPx(x, box);
+            const py = yToPx(y, box);
+            const text = buildShortReadout();
+            ctx.save();
+            ctx.font = "13px Segoe UI, Microsoft YaHei, sans-serif";
+            const width = Math.min(ctx.measureText(text).width + 22, box.w - box.pad.left - box.pad.right - 20);
+            const height = 30;
+            const bx = Math.min(Math.max(px + 14, box.pad.left + 8), box.w - box.pad.right - width - 8);
+            const by = Math.min(Math.max(py - 42, box.pad.top + 8), box.h - box.pad.bottom - height - 8);
+            ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+            ctx.strokeStyle = "rgba(217, 225, 236, 0.96)";
+            ctx.lineWidth = 1;
+            roundRect(bx, by, width, height, 6);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = colors.ink;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(text, bx + width / 2, by + height / 2);
+            ctx.restore();
+        }
+
+        function roundRect(x, y, width, height, radius) {
+            const r = Math.min(radius, width / 2, height / 2);
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.arcTo(x + width, y, x + width, y + height, r);
+            ctx.arcTo(x + width, y + height, x, y + height, r);
+            ctx.arcTo(x, y + height, x, y, r);
+            ctx.arcTo(x, y, x + width, y, r);
+            ctx.closePath();
+        }
+
+        function drawLabels(box) {
+            const labels = [
+                { text: "f(x)", fn: f, color: colors.f, x: -2.35 },
+                { text: "g(x)", fn: g, color: colors.g, x: 2.05 },
+                { text: resultLabel(), fn: resultFunction, color: colors.result, x: 1.12 }
+            ];
+
+            ctx.save();
+            ctx.font = "bold 14px Segoe UI, Microsoft YaHei, sans-serif";
+            ctx.textAlign = "left";
+            ctx.textBaseline = "middle";
+            for (const label of labels) {
+                if (!state.showBase && (label.text === "f(x)" || label.text === "g(x)")) continue;
+                if (state.mode !== "add" && label.text === "g(x)") continue;
+                const px = xToPx(label.x, box) + 8;
+                const py = yToPx(label.fn(label.x), box);
+                ctx.fillStyle = label.color;
+                ctx.fillText(label.text, px, py);
+            }
+            ctx.restore();
+        }
+
+        function resultLabel() {
+            if (state.mode === "add") return "(f+g)(x)";
+            if (state.mode === "scale") return "kf(x)";
+            return "-f(x)";
+        }
+
+        function buildShortReadout() {
+            const x = state.sampleX;
+            const yF = f(x);
+            const yG = g(x);
+            const yR = resultFunction(x);
+            if (state.mode === "add") {
+                return `${format(yF)} + ${format(yG)} = ${format(yR)}`;
+            }
+            if (state.mode === "scale") {
+                return `${format(state.scalar)} × ${format(yF)} = ${format(yR)}`;
+            }
+            return `${format(yF)} + (${format(yR)}) = ${format(yF + yR)}`;
+        }
+
+        function updateReadouts() {
+            const x = state.sampleX;
+            const yF = f(x);
+            const yG = g(x);
+            const yR = resultFunction(x);
+            pointReadout.textContent = `x = ${format(x)},  f(x) = ${format(yF)},  g(x) = ${format(yG)}`;
+
+            if (state.mode === "add") {
+                operationReadout.textContent = `f(${format(x)}) + g(${format(x)}) = ${format(yF)} + ${format(yG)} = ${format(yR)}`;
+            } else if (state.mode === "scale") {
+                operationReadout.textContent = `${format(state.scalar)} f(${format(x)}) = ${format(state.scalar)} × ${format(yF)} = ${format(yR)}`;
+            } else {
+                operationReadout.textContent = `f(${format(x)}) - f(${format(x)}) = ${format(yF)} - ${format(yF)} = ${format(yF + yR)}`;
+            }
+        }
+
+        function updateCopy() {
+            const copy = modeCopy[state.mode];
+            modeTitle.textContent = copy.title;
+            modeSubtitle.textContent = copy.subtitle;
+            formulaBox.textContent = copy.formula;
+            meaningReadout.textContent = copy.meaning;
+        }
+
+        function format(value) {
+            const rounded = Math.abs(value) < 0.005 ? 0 : value;
+            return rounded.toFixed(2);
+        }
+
+        function render() {
+            const box = viewport();
+            drawGrid(box);
+
+            if (state.showBase) {
+                drawCurve(box, f, colors.f, 3);
+                if (state.mode === "add") drawCurve(box, g, colors.g, 3, [8, 7]);
+            }
+
+            if (state.mode === "inverse") {
+                drawCurve(box, () => 0, "#94a3b8", 2, [6, 5]);
+            }
+
+            drawCurve(box, resultFunction, colors.result, 3.6);
+            drawGuide(box);
+            drawLabels(box);
+            updateReadouts();
+        }
+
+        function tick(time) {
+            if (!state.lastTime) state.lastTime = time;
+            const delta = Math.min(60, time - state.lastTime) / 1000;
+            state.lastTime = time;
+
+            if (state.playing) {
+                const range = Math.PI * 2;
+                let x = state.sampleX + delta * state.speed * 0.86;
+                if (x > Math.PI) x = -Math.PI + (x - Math.PI) % range;
+                state.sampleX = x;
+                sampleInput.value = String(x);
+                sampleValue.textContent = format(x);
+            }
+
+            render();
+            requestAnimationFrame(tick);
+        }
+
+        function setMode(mode) {
+            state.mode = mode;
+            modeButtons.forEach((button) => {
+                const active = button.dataset.mode === mode;
+                button.classList.toggle("active", active);
+                button.setAttribute("aria-selected", String(active));
+            });
+            updateCopy();
+        }
+
+        modeButtons.forEach((button) => {
+            button.addEventListener("click", () => setMode(button.dataset.mode));
+        });
+
+        scalarInput.addEventListener("input", () => {
+            state.scalar = Number(scalarInput.value);
+            scalarValue.textContent = format(state.scalar);
+        });
+
+        speedInput.addEventListener("input", () => {
+            state.speed = Number(speedInput.value);
+            speedValue.textContent = format(state.speed);
+        });
+
+        sampleInput.addEventListener("input", () => {
+            state.sampleX = Number(sampleInput.value);
+            sampleValue.textContent = format(state.sampleX);
+        });
+
+        showBaseInput.addEventListener("change", () => {
+            state.showBase = showBaseInput.checked;
+        });
+
+        playBtn.addEventListener("click", () => {
+            state.playing = !state.playing;
+            playBtn.textContent = state.playing ? "暂停" : "播放";
+        });
+
+        resetBtn.addEventListener("click", () => {
+            state.sampleX = 0;
+            state.scalar = 1.5;
+            state.speed = 1;
+            state.playing = true;
+            sampleInput.value = "0";
+            scalarInput.value = "1.5";
+            speedInput.value = "1";
+            sampleValue.textContent = "0.00";
+            scalarValue.textContent = "1.50";
+            speedValue.textContent = "1.00";
+            playBtn.textContent = "暂停";
+        });
+
+        window.addEventListener("resize", () => {
+            resizeCanvas();
+            render();
+        });
+
+        resizeCanvas();
+        updateCopy();
+        sampleValue.textContent = format(state.sampleX);
+        scalarValue.textContent = format(state.scalar);
+        speedValue.textContent = format(state.speed);
+        requestAnimationFrame(tick);
+    </script>
+</body>
+</html>
